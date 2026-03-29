@@ -8,6 +8,7 @@ pub trait MatMulEngine {
         &mut self,
         x: &Buffer, y: &Buffer,
         m: u32, n: u32, k:u32,
+        workgroup_size: [u32; 3],
         result: &Buffer,
     );
 

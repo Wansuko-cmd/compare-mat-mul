@@ -6,7 +6,17 @@ fn bench_matmul(c: &mut Criterion) {
     let mut group = c.benchmark_group("mat_mul");
     let (device, queue) = initialize();
 
-    bench_enginer("ch1", GPUEngine::ch1(&device, &queue), MatMulConfig{ m: 512, n: 512, k: 512, repeat: 100 }, &device, &mut group);
+    let m = 512u32;
+    let n = 512u32;
+    let k = 512u32;
+
+    bench_enginer(
+        "ch1",
+        GPUEngine::ch1(&device, &queue),
+        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [(m * n + 256 - 1) / 256, 1, 1], },
+        &device,
+        &mut group,
+    );
 
     group.finish();
 }
@@ -16,6 +26,7 @@ struct MatMulConfig {
     n: u32,
     k: u32,
     repeat: u32,
+    workgroup_size: [u32; 3],
 }
 
 impl MatMulConfig {
@@ -64,7 +75,7 @@ fn bench_enginer<T: MatMulEngine, M: Measurement>(
         |b, _| {
             b.iter(|| {
             for _ in 0..config.repeat {
-                engine.register(&buffer_x, &buffer_y, m, n, k, &buffer_res);
+                engine.register(&buffer_x, &buffer_y, m, n, k, config.workgroup_size, &buffer_res);
             }
             engine.execute();
             engine.wait();

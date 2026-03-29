@@ -123,6 +123,7 @@ impl MatMulEngine for GPUEngine {
         &mut self,
         x: &Buffer, y: &Buffer,
         m: u32, n: u32, k:u32,
+        workgroup_size: [u32; 3],
         result: &Buffer,
     ) {
         let label = Some("Ch1::execute");
@@ -162,9 +163,7 @@ impl MatMulEngine for GPUEngine {
 
         compute_pass.set_pipeline(&self.mat_mul_nn);
         compute_pass.set_bind_group(0, &bind_group, &[]);
-
-        let size = m * n;
-        compute_pass.dispatch_workgroups((size + 256 - 1) / 256, 1, 1);
+        compute_pass.dispatch_workgroups(workgroup_size[0], workgroup_size[1], workgroup_size[2]);
     }
 
     fn execute(&mut self) {
