@@ -26,6 +26,14 @@ fn bench_matmul(c: &mut Criterion) {
         &mut group,
     );
 
+    bench_enginer(
+        "ch3",
+        GPUEngine::ch3(&device, &queue),
+        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(n, 16), ceil(n, 16), 1], },
+        &device,
+        &mut group,
+    );
+
     group.finish();
 }
 
