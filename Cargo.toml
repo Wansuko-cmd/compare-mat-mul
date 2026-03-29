@@ -6,6 +6,10 @@ edition = "2024"
 [lib]
 crate-type = ["rlib"]
 
+[[bench]]
+name = "mat_mul_nn"
+harness = false
+
 [dependencies]
 bytemuck = "1.25.0"
 pollster = "0.4.0"

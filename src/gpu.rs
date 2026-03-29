@@ -12,7 +12,14 @@ pub struct GPUEngine {
 }
 
 impl GPUEngine {
-    pub fn new(
+    pub fn ch1(
+        device: &Device,
+        queue: &Queue,
+    ) -> Self {
+        Self::new(device, queue, wgpu::ShaderSource::Wgsl(include_str!("ch1.wgsl").into()))
+    }
+
+    fn new(
         device: &Device,
         queue: &Queue,
         source: wgpu::ShaderSource,
