@@ -10,7 +10,7 @@ struct Params {
 @group(0) @binding(2) var<storage, read_write> result: array<f32>;
 @group(0) @binding(3) var<uniform> params: Params;
 
-var<workgroup> cache: array<f32, 256>;
+var<workgroup> tile_x: array<f32, 256>;
 
 @compute @workgroup_size(256, 1)
 fn mat_mul_nn(
@@ -18,30 +18,30 @@ fn mat_mul_nn(
     @builtin(local_invocation_id) local_id: vec3<u32>,
     @builtin(workgroup_id) workgroup_id: vec3<u32>
 ) {
-    let x_row_idx = global_id.x;
-    let y_col_idx = workgroup_id.y;
+    let row_idx = workgroup_id.y; 
+    let col_idx = global_id.x;
 
     var acc = 0f;
     for (var step = 0u; step < params.k; step += 256u) {
-        let y_row_idx = step + local_id.x;
-        if (y_row_idx < params.k && y_col_idx < params.n) {
-            cache[local_id.x] = y[y_row_idx * params.n + y_col_idx];
+        if (row_idx < params.m && (step + local_id.x) < params.k) {
+            tile_x[local_id.x] = x[row_idx * params.k + (step + local_id.x)];
         } else {
-            cache[local_id.x] = 0f;
+            tile_x[local_id.x] = 0f;
         }
+
         workgroupBarrier();
 
-        for (var i = 0u; i < 256; i++) {
-            let x_index = x_row_idx * params.k + step + i;
-            if (x_row_idx < params.m && step + i < params.k) {
-                acc += x[x_index] * cache[i];
+        for (var i = 0u; i < 256u; i++) {
+            let k_idx = step + i;
+            if (k_idx < params.k && col_idx < params.n) {
+                acc += tile_x[i] * y[k_idx * params.n + col_idx];
             }
         }
+
         workgroupBarrier();
     }
 
-    if (x_row_idx < params.m && y_col_idx < params.n) {
-        let result_index = x_row_idx * params.n + y_col_idx;
-        result[result_index] = acc;
+    if (row_idx < params.m && col_idx < params.n) {
+        result[row_idx * params.n + col_idx] = acc;
     }
 }
