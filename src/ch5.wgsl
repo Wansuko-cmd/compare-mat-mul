@@ -7,7 +7,7 @@ struct Params {
 
 @group(0) @binding(0) var<storage, read> x: array<f32>;
 @group(0) @binding(1) var<storage, read> y: array<vec4<f32>>;
-@group(0) @binding(2) var<storage, read_write> result: array<f32>;
+@group(0) @binding(2) var<storage, read_write> result: array<vec4<f32>>;
 @group(0) @binding(3) var<uniform> params: Params;
 
 var<workgroup> tile_x: array<vec4<f32>, 256>;
@@ -18,8 +18,8 @@ fn mat_mul_nn(
     @builtin(global_invocation_id) global_id: vec3<u32>,
     @builtin(local_invocation_id) local_id: vec3<u32>,
 ) {
-    let row_vec_index = global_id.x * 4u;
-    let col_index = global_id.y;
+    let row_vec_index = global_id.y * 4u;
+    let col_index = global_id.x;
 
     let tx = local_id.x;
     let ty = local_id.y;
@@ -67,11 +67,9 @@ fn mat_mul_nn(
     for (var ri = 0u; ri < 4u; ri++) {
         let row_index = row_vec_index + ri;
         if (row_index < params.m) {
-            let offset = row_index * params.n;
-            for (var ci = 0u; ci < 4u; ci++) {
-                if (col_index * 4u + ci < params.n) {
-                    result[offset + col_index * 4u + ci] = acc[ri][ci];
-                }
+            let offset = row_index * (params.n / 4u);
+            if (col_index < params.n) {
+                result[offset + col_index] = acc[ri];
             }
         }
     }

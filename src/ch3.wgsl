@@ -18,8 +18,8 @@ fn mat_mul_nn(
     @builtin(global_invocation_id) global_id: vec3<u32>,
     @builtin(local_invocation_id) local_id: vec3<u32>,
 ) {
-    let row_idx = global_id.x;
-    let col_idx = global_id.y;
+    let row_idx = global_id.y;
+    let col_idx = global_id.x;
 
     let tx = local_id.x;
     let ty = local_id.y;

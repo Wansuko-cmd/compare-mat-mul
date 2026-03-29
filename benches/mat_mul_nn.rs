@@ -21,7 +21,7 @@ fn bench_matmul(c: &mut Criterion) {
     bench_enginer(
         "ch2",
         GPUEngine::ch2(&device, &queue),
-        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(m, 256), n, 1], },
+        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(n, 256), m, 1], },
         &device,
         &mut group,
     );
@@ -29,7 +29,7 @@ fn bench_matmul(c: &mut Criterion) {
     bench_enginer(
         "ch3",
         GPUEngine::ch3(&device, &queue),
-        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(n, 16), ceil(n, 16), 1], },
+        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(n, 16), ceil(m, 16), 1], },
         &device,
         &mut group,
     );
@@ -37,7 +37,7 @@ fn bench_matmul(c: &mut Criterion) {
     bench_enginer(
         "ch4",
         GPUEngine::ch4(&device, &queue),
-        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(n, 64), ceil(n, 64), 1], },
+        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(n, 64), ceil(m, 64), 1], },
         &device,
         &mut group,
     );
@@ -45,7 +45,7 @@ fn bench_matmul(c: &mut Criterion) {
     bench_enginer(
         "ch5",
         GPUEngine::ch5(&device, &queue),
-        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(n, 64), ceil(n, 64), 1], },
+        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(n, 64), ceil(m, 64), 1], },
         &device,
         &mut group,
     );
