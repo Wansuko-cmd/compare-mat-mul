@@ -1,21 +1,26 @@
 use crate::common::MatMulEngine;
 
-use wgpu::{BindGroupLayout, ComputePipeline, Device, Queue, util::DeviceExt, Buffer};
+use wgpu::{BindGroupLayout, Buffer, CommandEncoder, ComputePipeline, Device, Queue, util::DeviceExt};
 
-pub struct Ch1 {
+pub struct GPUEngine {
     device: Device,
     queue: Queue,
 
     mat_mul_nn: ComputePipeline,
     bind_group_layout: BindGroupLayout,
+    encoder: Option<CommandEncoder>,
 }
 
-impl Ch1 {
-    pub fn new(device: &Device, queue: &Queue) -> Self {
+impl GPUEngine {
+    pub fn new(
+        device: &Device,
+        queue: &Queue,
+        source: wgpu::ShaderSource,
+    ) -> Self {
         let label = Some("Ch1::new");
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: label,
-            source: wgpu::ShaderSource::Wgsl(include_str!("ch1.wgsl").into()),
+            source: source,
         });
 
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -82,6 +87,7 @@ impl Ch1 {
                 cache: None,
             }),
             bind_group_layout: bind_group_layout,
+            encoder: Some(device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: label })),
         }
     }
 }
@@ -105,12 +111,12 @@ impl Params {
     }
 }
 
-impl MatMulEngine for Ch1 {
-    fn execute(
-        &self,
-        x: wgpu::Buffer, y: wgpu::Buffer,
+impl MatMulEngine for GPUEngine {
+    fn register(
+        &mut self,
+        x: &Buffer, y: &Buffer,
         m: u32, n: u32, k:u32,
-        result: wgpu::Buffer,
+        result: &Buffer,
     ) {
         let label = Some("Ch1::execute");
         let device = &self.device;
@@ -139,21 +145,25 @@ impl MatMulEngine for Ch1 {
             ]
         });
 
-        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: label });
-        {
-            let mut compute_pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
-                label: label,
-                timestamp_writes: None,
-            });
+        let encoder = self.encoder.get_or_insert_with(|| {
+            device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: label })
+        });
+        let mut compute_pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+            label: label,
+            timestamp_writes: None,
+        });
 
-            compute_pass.set_pipeline(&self.mat_mul_nn);
-            compute_pass.set_bind_group(0, &bind_group, &[]);
+        compute_pass.set_pipeline(&self.mat_mul_nn);
+        compute_pass.set_bind_group(0, &bind_group, &[]);
 
-            let size = m * n;
-            compute_pass.dispatch_workgroups((size + 256 - 1) / 256, 1, 1);
+        let size = m * n;
+        compute_pass.dispatch_workgroups((size + 256 - 1) / 256, 1, 1);
+    }
+
+    fn execute(&mut self) {
+        if let Some(encoder) = self.encoder.take() {
+            self.queue.submit(Some(encoder.finish()));
         }
-
-        let _ = &self.queue.submit(Some(encoder.finish()));
     }
 
     fn wait(&self) {

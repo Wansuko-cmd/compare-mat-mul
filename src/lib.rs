@@ -1,3 +1,3 @@
 pub mod common;
 
-pub mod ch1;
+pub mod gpu;

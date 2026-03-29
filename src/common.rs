@@ -3,13 +3,18 @@ use std::sync::Arc;
 use wgpu::{Buffer, Device, Queue};
 
 pub trait MatMulEngine {
-    fn execute(
-        &self,
-        x: Buffer, y: Buffer,
+    // 命令を登録
+    fn register(
+        &mut self,
+        x: &Buffer, y: &Buffer,
         m: u32, n: u32, k:u32,
-        result: Buffer,
+        result: &Buffer,
     );
 
+    // 実行開始
+    fn execute(&mut self);
+
+    // 実行完了を待機
     fn wait(&self);
 }
 
