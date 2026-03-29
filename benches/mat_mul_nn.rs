@@ -1,4 +1,4 @@
-use compare_mat_mul::{common::{MatMulEngine, initialize}, gpu::GPUEngine};
+use compare_mat_mul::{common::{MatMulEngine, ceil, initialize}, gpu::GPUEngine};
 use criterion::{BenchmarkGroup, BenchmarkId, Criterion, criterion_group, criterion_main, measurement::Measurement};
 use wgpu::{Device, util::DeviceExt};
 
@@ -6,14 +6,22 @@ fn bench_matmul(c: &mut Criterion) {
     let mut group = c.benchmark_group("mat_mul");
     let (device, queue) = initialize();
 
-    let m = 512u32;
-    let n = 512u32;
-    let k = 512u32;
+    let m: u32 = 512;
+    let n: u32 = 512;
+    let k: u32 = 512;
 
     bench_enginer(
         "ch1",
         GPUEngine::ch1(&device, &queue),
-        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [(m * n + 256 - 1) / 256, 1, 1], },
+        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(m * n, 256), 1, 1], },
+        &device,
+        &mut group,
+    );
+
+    bench_enginer(
+        "ch2",
+        GPUEngine::ch2(&device, &queue),
+        MatMulConfig{ m: m, n: n, k: k, repeat: 100, workgroup_size: [ceil(m, 256), n, 1], },
         &device,
         &mut group,
     );

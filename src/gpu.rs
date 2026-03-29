@@ -19,6 +19,13 @@ impl GPUEngine {
         Self::new(device, queue, wgpu::ShaderSource::Wgsl(include_str!("ch1.wgsl").into()))
     }
 
+    pub fn ch2(
+        device: &Device,
+        queue: &Queue,
+    ) -> Self {
+        Self::new(device, queue, wgpu::ShaderSource::Wgsl(include_str!("ch2.wgsl").into()))
+    }
+
     fn new(
         device: &Device,
         queue: &Queue,

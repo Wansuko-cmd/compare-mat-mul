@@ -66,3 +66,7 @@ async fn _initialize() -> (Arc<Device>, Arc<Queue>) {
 
         (Arc::new(device), Arc::new(queue))
 }
+
+pub fn ceil(x: u32, y: u32) -> u32 {
+    (x + y - 1) / y
+}
